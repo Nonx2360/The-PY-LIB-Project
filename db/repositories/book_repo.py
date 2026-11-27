@@ -6,6 +6,16 @@ from .base_repo import BaseRepository
 _CODE_MAX_LEN = 64
 _TITLE_MAX_LEN = 200
 
+# ids per `IN (...)` fragment; any number of ids still fits SQLite's
+# bound-variable limit because each chunk binds only len(chunk) values.
+_BULK_CHUNK = 500
+
+
+def _chunks(items, size=_BULK_CHUNK):
+    for i in range(0, len(items), size):
+        yield items[i:i + size]
+
+
 class BookRepository(BaseRepository):
     def get_all(self):
         return self.fetchall("SELECT * FROM books")
@@ -68,20 +78,24 @@ class BookRepository(BaseRepository):
     def bulk_retire(self, ids):
         """Withdraw several available copies; already-borrowed/retired skip.
 
-        Returns how many rows actually changed. Uses one atomic UPDATE so
-        a batch application (web admin selects 50 rows) is one commit.
+        Returns how many rows actually changed. ONE atomic transaction;
+        the id list is chunked so any number of ids stays under SQLite's
+        bound-variable limit (SQLITE_MAX_VARIABLE_NUMBER).
         """
         ids = [i for i in ids if i]
         if not ids:
             return 0
-        marks = ",".join("?" * len(ids))
 
         def _retire(conn):
-            cur = conn.execute(
-                f"UPDATE books SET status = ? WHERE status = ? "  # noqa: S608 - {marks} is purely '?' placeholders; every value is bound
-                f"AND id IN ({marks})",
-                ("หยุดให้บริการ", "ว่าง", *ids))
-            return cur.rowcount
+            changed = 0
+            for part in _chunks(ids):
+                marks = ",".join("?" * len(part))
+                cur = conn.execute(
+                    f"UPDATE books SET status = ? WHERE status = ? "  # noqa: S608 - {marks} is purely '?' placeholders; every value is bound
+                    f"AND id IN ({marks})",
+                    ("หยุดให้บริการ", "ว่าง", *part))
+                changed += cur.rowcount
+            return changed
 
         return self.transact(_retire)
 
@@ -90,14 +104,17 @@ class BookRepository(BaseRepository):
         ids = [i for i in ids if i]
         if not ids:
             return 0
-        marks = ",".join("?" * len(ids))
 
         def _restore(conn):
-            cur = conn.execute(
-                f"UPDATE books SET status = ? WHERE status = ? "  # noqa: S608 - {marks} is purely '?' placeholders; every value is bound
-                f"AND id IN ({marks})",
-                ("ว่าง", "หยุดให้บริการ", *ids))
-            return cur.rowcount
+            changed = 0
+            for part in _chunks(ids):
+                marks = ",".join("?" * len(part))
+                cur = conn.execute(
+                    f"UPDATE books SET status = ? WHERE status = ? "  # noqa: S608 - {marks} is purely '?' placeholders; every value is bound
+                    f"AND id IN ({marks})",
+                    ("ว่าง", "หยุดให้บริการ", *part))
+                changed += cur.rowcount
+            return changed
 
         return self.transact(_restore)
 

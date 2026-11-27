@@ -87,6 +87,12 @@ class BookView(ctk.CTkFrame):
         self.count_label = ctk.CTkLabel(top, text="รายการหนังสือ", font=theme.font(17, bold=True),
                                         text_color=theme.text_color(), anchor="w")
         self.count_label.pack(side="left")
+        # choose-all: ticks EVERY matching book (search-aware, not just
+        # rendered rows, not capped); existing bulk bar then applies
+        # stop-service / bring-back / delete with confirmation
+        self.select_all_btn = theme.secondary_button(
+            top, "เลือกทั้งหมด", self._select_all_matching, height=30)
+        self.select_all_btn.pack(side="left", padx=(8, 0))
         self.search_entry = theme.entry(top, placeholder_text="ค้นหา รหัส / ชื่อ",
                                         width=240)
         self.search_entry.pack(side="right")
@@ -142,13 +148,22 @@ class BookView(ctk.CTkFrame):
 
     def _display_books(self):
         self._search_job = None
+        self.list_frame.render(self._matching_books(), self._book_row)
+
+    def _matching_books(self):
+        """Full filtered list (newest first) — NOT limited to rendered rows.
+
+        `_display_books` renders a bounded streaming window of it, and
+        choose-all selects from it, so what's ticked == what's matching
+        the current search, regardless of paging/cap.
+        """
         # newest first, so a freshly imported batch sits on the first page
         books = self.repo.fetchall("SELECT * FROM books ORDER BY id DESC")
         q = self.search_entry.get().strip().lower()
         if q:
-            books = [b for b in books if q in (b[1] or "").lower() or q in (b[2] or "").lower()]
-
-        self.list_frame.render(books, self._book_row)
+            books = [b for b in books
+                     if q in (b[1] or "").lower() or q in (b[2] or "").lower()]
+        return books
 
     def _book_row(self, b):
         row = theme.card(self.list_frame, corner_radius=10)
@@ -297,6 +312,18 @@ class BookView(ctk.CTkFrame):
         else:
             self._selected.discard(book_id)
         self._sync_bulk_bar()
+
+    def _select_all_matching(self):
+        """เลือกทั้งหมด — tick every book matching the current search.
+
+        Selects the full matching set (not just rendered rows, not capped
+        by the list window); selection persists across search/paging, and
+        the existing confirm dialogs still guard the bulk actions.
+        """
+        self._selected.update(b[0] for b in self._matching_books())
+        self._sync_bulk_bar()
+        if self._alive():
+            self._display_books()    # rebuild rows so every matching checkbox shows ticked
 
     def _sync_bulk_bar(self):
         """Show the bar when rows are ticked, hide it when none remain."""
