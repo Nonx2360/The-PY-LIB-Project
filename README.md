@@ -3,12 +3,12 @@
 # THE PY-LIB
 
 **ระบบจัดการห้องสมุดโรงเรียนแบบครบวงจร — แอปเดสก์ท็อป, เว็บสำหรับผู้ดูแล, หน้าสมาชิก และตู้บริการตนเอง (Kiosk)**
-QR ประจำตัวเข้ารหัสด้วย AES-256-GCM (รองรับตั๋วหมุนเวียนแบบมีอายุ) • ยืม-คืนแบบ atomic • จองหนังสือ (ระบบคิว/ข้อเสนอ) • ย้ายปีการศึกษา • ตรวจนับสต็อก • 214 เทสเคส + CI
+QR ประจำตัวเข้ารหัสด้วย AES-256-GCM (รองรับตั๋วหมุนเวียนแบบมีอายุ) • ยืม-คืนแบบ atomic • จองหนังสือ (ระบบคิว/ข้อเสนอ) • ย้ายปีการศึกษา • ตรวจนับสต็อก • 221 เทสเคส + CI
 
 [![CI](https://github.com/Nonx2360/The-PY-LIB-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/Nonx2360/The-PY-LIB-Project/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-306998?logo=python&logoColor=FFD43B)
 ![Platform](https://img.shields.io/badge/Desktop-Windows%2010%2B-0078D6?logo=windows&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-214%20passing-2EA44F)
+![Tests](https://img.shields.io/badge/tests-221%20passing-2EA44F)
 ![License](https://img.shields.io/badge/license-MIT-8A6BE8)
 
 </div>
@@ -86,7 +86,7 @@ Session ของผู้ดูแลและสมาชิกใช้คี
 
 ### เว็บสำหรับผู้ดูแล (Flask)
 
-- ครบเทียบเท่าเดสก์ท็อป: สมาชิก หนังสือ ยืม-คืน ประวัติ เข้า-ออก ตั้งค่า — รันจากแอปหรือแยกเองก็ได้ (ผูกกับ `127.0.0.1` เป็นค่าเริ่มต้น)
+- ครบเทียบเท่าเดสก์ท็อป: สมาชิก หนังสือ ยืม-คืน ประวัติ เข้า-ออก ตั้งค่า + การจองหนังสือ + ตรวจนับหนังสือ + ย้ายปีการศึกษา + แดชบอร์ด — รันจากแอปหรือแยกเองก็ได้ (ผูกกับ `127.0.0.1` เป็นค่าเริ่มต้น)
 - **ตาราง server-side** (jQuery DataTables เวอร์ชัน vendored) ค้นหา/เรียง/แบ่งหน้าที่เซิร์ฟเวอร์ ประมาณ 50 แถว/หน้า รองรับแคตตาล็อกหลักพันเล่ม
 - **หยุดให้บริการ → ลบถาวรแบบ 2 ขั้น** (retire → purge) ประวัติถูกรักษาไว้ถูกต้องเสมอ
 - นำเข้า Excel บนเว็บได้สูงสุด 5,000 แถว/ไฟล์ พร้อมแม่แบบให้ดาวน์โหลด สรุปจำนวนแถวซ้ำ/ไม่สมบูรณ์ และอ่านไฟล์แบบจำกัดขนาด (ไฟล์ใหญ่เกิน 8 MB ถูกปฏิเสธให้แบ่งเป็นหลายไฟล์)
@@ -238,7 +238,7 @@ venv\Scripts\python tools\regenerate_member_cards.py      # สร้างบ�
 | รหัสเปิดใช้งาน | เก็บเฉพาะแฮช SHA-256, อายุ 15 นาที, ใช้ได้ครั้งเดียว (claim แบบ atomic), แสดงบนหน้าจอเพียงครั้งเดียว — ตัวรหัสจริงไม่ถูกบันทึกไว้ที่ไหนเลย |
 | จำกัดการล็อกอิน | 5 ครั้ง / 15 นาที แยกขอบเขตอิสระ: ผู้ดูแล (IP + username) · สมาชิก (IP + ชั้น + เลขที่) |
 | Session เว็บ | คุกกี้ HttpOnly + SameSite=Lax อายุ 4 ชั่วโมง, CSRF token ทุก POST (เปรียบเทียบแบบ constant-time), ข้อความแสดงข้อผิดพลาดออกแบบให้ไม่เปิดเผยว่ามีหรือไม่มีสมาชิกนั้น |
-| ขอบเขตสิทธิ์ | หน้าสมาชิกอ่านได้เฉพาะข้อมูลของตัวเอง ไม่มีเส้นทางแก้ไขข้อมูลใดๆ; ปิดทั้งโดเมนได้ด้วย kill switch |
+| ขอบเขตสิทธิ์ | หน้าสมาชิกแตะได้เฉพาะข้อมูลของตัวเอง; POST ที่อนุญาตมีเพียง: เข้า/ออกระบบ, เปิดใช้งาน/ตั้ง PIN, และจอง/ยกเลิกจองหนังสือของตัวเอง — ไม่มีเส้นทางแก้ไขข้อมูลเดิมใดๆ; ปิดทั้งโดเมนได้ด้วย kill switch |
 | ความถูกต้องของข้อมูล | FK เปิดทุก connection, `books.code UNIQUE`, `borrow_log.returned CHECK (0,1)`, ยืม/คืนเป็นทรานแซกชัน `BEGIN IMMEDIATE` เดียว, parameterized SQL ทุกจุด |
 | Migrations | `PRAGMA user_version` v1→v7 (constraints → ดัชนี bulk-import → หน้าสมาชิก → placements/ย้ายปีการศึกษา → ตรวจนับหนังสือ → การจองหนังสือ) — รันทุกบูตและ idempotent |
 | การบันทึก log | ไม่เขียนข้อมูลส่วนบุคคลลง log (เฉพาะ id และจำนวน); payload ที่ล้มเหลวจะคืนเฉพาะผลลัพธ์โดยไม่สะท้อนเนื้อหากลับมา |
@@ -269,7 +269,7 @@ venv\Scripts\python -m unittest discover -s tests        # Windows
 venv/bin/python -m unittest discover -s tests            # Linux/Mac
 ```
 
-**214 เทสเคส** — ครอบคลุม crypto (v1/v2/v3), ระบบระบุตัวตนสมาชิก, หน้าสมาชิก, ช่อง WebSocket เรียลไทม์, repository และการยืม-คืนแบบ atomic, migration v1→v7, สำรอง/กู้คืน, bulk + import Excel, API ตาราง server-side, guard ของเว็บ (CSRF/throttle/session/สิทธิ์), ย้ายปีการศึกษา, ตรวจนับหนังสือ, การจองหนังสือ และ offline-safety
+**221 เทสเคส** — ครอบคลุม crypto (v1/v2/v3), ระบบระบุตัวตนสมาชิก, หน้าสมาชิก, ช่อง WebSocket เรียลไทม์, repository และการยืม-คืนแบบ atomic, migration v1→v7, สำรอง/กู้คืน, bulk + import Excel, API ตาราง server-side, guard ของเว็บ (CSRF/throttle/session/สิทธิ์), ย้ายปีการศึกษา, ตรวจนับหนังสือ, การจองหนังสือ และ offline-safety
 
 CI (GitHub Actions) รัน 3 job แยกกันทุก push/PR:
 
@@ -296,7 +296,7 @@ THE-PY-LIB/
 │   ├── logger.py                # logging config (debug.log support)
 │   └── throttle.py              # Sliding-window login lockout (desktop + web)
 ├── db/                          # (runtime artifacts: library.db, INITIAL_ADMIN_PASSWORD.txt — gitignored)
-│   ├── schema.py                # CREATE TABLE + user_version migrations (v1→v4) + admin bootstrap
+│   ├── schema.py                # CREATE TABLE + user_version migrations (v1→v7) + admin bootstrap
 │   └── repositories/
 │       ├── base_repo.py         # Thread-safe SQLite (per-query connection + Lock)
 │       ├── member_repo.py       # Member CRUD (+ PIN bcrypt, activation codes, atomic activation)
@@ -311,6 +311,9 @@ THE-PY-LIB/
 │   ├── camera_service.py        # กล้อง + ถอดรหัส QR
 │   ├── excel_service.py         # Import/Export Excel
 │   ├── backup_service.py        # SQLite backups + checksum verification
+│   ├── academic_year_service.py # ย้ายปีการศึกษา/เลื่อนชั้น + dry-run + backup + audit
+│   ├── inventory_audit_service.py # ตรวจนับหนังสือ: รอบตรวจนับ, กระทบยอด, รายงาน
+│   ├── reservation_service.py   # การจองหนังสือ: คิว FIFO + ข้อเสนอแบบมีเวลา + รับ/ยืมจริง
 │   └── __init__.py
 ├── ui/
 │   ├── theme.py                 # Design tokens, font registration, widget helpers
@@ -361,6 +364,10 @@ THE-PY-LIB/
 │       ├── icons.svg            # Lucide SVG icon sprite
 │       ├── base.html            # Layout + sidebar + vendor stack wiring
 │       ├── login.html           # Login page
+│       ├── kiosk.html           # ตู้บริการตนเอง /kiosk (เส้นทางแยก session)
+│       ├── academic_year_migration.html # ย้ายปีการศึกษา/เลื่อนชั้น (dry-run + สำรอง + audit)
+│       ├── inventory_audit.html # ตรวจนับหนังสือ
+│       ├── reservations.html    # การจองหนังสือ (ผู้ดูแล)
 │       ├── member_base.html     # หน้าสมาชิก (เต็มจอ + sidebar เมนูข้าง + ปุ่มพับ/กาง)
 │       ├── member_login.html    # สมาชิกเข้าสู่ระบบ (ชั้น+เลขที่+PIN)
 │       ├── member_activate.html # เปิดใช้งานครั้งแรก (สแกนบัตร หรือรหัสแอดมิน) + ตั้ง PIN
@@ -368,6 +375,7 @@ THE-PY-LIB/
 │       ├── member_loans.html    # หนังสือที่กำลังยืม (หน้าโมดูลแยก)
 │       ├── member_returns.html  # รายการคืนล่าสุด (หน้าโมดูลแยก)
 │       ├── member_access.html   # ประวัติการเข้าใช้ห้องสมุด (หน้าโมดูลแยก)
+│       ├── member_reservations.html # การจองหนังสือของสมาชิก (ดูคิว/ข้อเสนอ, จองเอง, รับ, ยกเลิก)
 │       ├── index.html           # Dashboard + Chart.js widgets
 │       ├── members.html         # Member management
 │       ├── books.html           # Book management (retire/restore/purge)
@@ -379,7 +387,7 @@ THE-PY-LIB/
 ├── tools/
 │   ├── rotate_qr_key.py         # Key rotation: backup → decrypt → re-encrypt
 │   └── regenerate_member_cards.py
-├── tests/                       # _harness.py + 18 test files (ดูหัวข้อ การทดสอบและ CI)
+├── tests/                       # _harness.py + 23 test files (ดูหัวข้อ การทดสอบและ CI)
 ├── docs/
 │   ├── SECURITY.md              # Security runbook (key rotation, HTTPS/LAN, payload formats)
 │   └── DESIGN.md                # Visual design system notes
