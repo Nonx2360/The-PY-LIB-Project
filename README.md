@@ -3,12 +3,12 @@
 # THE PY-LIB
 
 **ระบบจัดการห้องสมุดโรงเรียนแบบครบวงจร — แอปเดสก์ท็อป, เว็บสำหรับผู้ดูแล, หน้าสมาชิก และตู้บริการตนเอง (Kiosk)**
-QR ประจำตัวเข้ารหัสด้วย AES-256-GCM (รองรับตั๋วหมุนเวียนแบบมีอายุ) • ยืม-คืนแบบ atomic • จองหนังสือ (ระบบคิว/ข้อเสนอ) • ย้ายปีการศึกษา • ตรวจนับสต็อก • 231 เทสเคส + CI
+QR ประจำตัวเข้ารหัสด้วย AES-256-GCM (รองรับตั๋วหมุนเวียนแบบมีอายุ) • ยืม-คืนแบบ atomic • จองหนังสือ (ระบบคิว/ข้อเสนอ) • ย้ายปีการศึกษา • ตรวจนับสต็อก • 233 เทสเคส + CI
 
 [![CI](https://github.com/Nonx2360/The-PY-LIB-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/Nonx2360/The-PY-LIB-Project/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-306998?logo=python&logoColor=FFD43B)
 ![Platform](https://img.shields.io/badge/Desktop-Windows%2010%2B-0078D6?logo=windows&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-231%20passing-2EA44F)
+![Tests](https://img.shields.io/badge/tests-233%20passing-2EA44F)
 ![License](https://img.shields.io/badge/license-MIT-8A6BE8)
 
 </div>
@@ -269,7 +269,7 @@ venv\Scripts\python -m unittest discover -s tests        # Windows
 venv/bin/python -m unittest discover -s tests            # Linux/Mac
 ```
 
-**231 เทสเคส** — ครอบคลุม crypto (v1/v2/v3), ระบบระบุตัวตนสมาชิก, หน้าสมาชิก, ช่อง WebSocket เรียลไทม์, repository และการยืม-คืนแบบ atomic, migration v1→v7, สำรอง/กู้คืน, bulk + import Excel, API ตาราง server-side, guard ของเว็บ (CSRF/throttle/session/สิทธิ์), ย้ายปีการศึกษา, ตรวจนับหนังสือ, การจองหนังสือ และ offline-safety
+**233 เทสเคส** — ครอบคลุม crypto (v1/v2/v3), ระบบระบุตัวตนสมาชิก, หน้าสมาชิก, ช่อง WebSocket เรียลไทม์, repository และการยืม-คืนแบบ atomic, migration v1→v7, สำรอง/กู้คืน, bulk + import Excel, API ตาราง server-side, guard ของเว็บ (CSRF/throttle/session/สิทธิ์), ย้ายปีการศึกษา, ตรวจนับหนังสือ, การจองหนังสือ และ offline-safety
 
 CI (GitHub Actions) รัน 3 job แยกกันทุก push/PR:
 

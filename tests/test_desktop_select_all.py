@@ -102,7 +102,8 @@ class TestScalableBulk(unittest.TestCase):
         changed = repo.bulk_retire(ids)
         self.assertEqual(changed, n)
         retired = repo.fetchall(
-            "SELECT COUNT(*) FROM books WHERE status = 'หยุดให้บริการ'")[0][0]
+            "SELECT COUNT(*) FROM books WHERE status = 'หยุดให้บริการ' "
+            "AND code LIKE 'C-%'")[0][0]
         self.assertEqual(retired, n)
         restored = repo.bulk_restore(ids)
         self.assertEqual(restored, n)
@@ -119,6 +120,48 @@ class TestScalableBulk(unittest.TestCase):
         repo = BookRepository()
         self.assertEqual(repo.bulk_retire([]), 0)
         self.assertEqual(repo.bulk_restore([0, None]), 0)
+
+    def test_delete_skips_reserved_books(self):
+        # regression: a copy with no loan history but a reservation row
+        # (book_reservations.book_id -> books.id FK, no cascade) used to
+        # crash DELETE with "FOREIGN KEY constraint failed"; it must be
+        # counted as skipped, book intact, reservation untouched
+        from db.repositories.member_repo import MemberRepository
+        repo, ids = self._seed(1, prefix="R")
+        bid = ids[0]
+        mid = MemberRepository().add("M", "g", "1", "2026-01-01",
+                                     "2027-01-01", "qr", None)
+        conn = repo.get_connection()
+        conn.execute(
+            "INSERT INTO book_reservations (book_id, member_id, status, created_at) "
+            "VALUES (?, ?, 'waiting', ?)", (bid, mid, "2026-01-01"))
+        conn.commit()
+        conn.close()
+
+        self.assertEqual(repo.fetchall(
+            "SELECT COUNT(*) FROM borrow_log WHERE book_id=?", (bid,))[0][0], 0)
+        self.assertEqual(repo.delete_many([bid]), (0, 1))      # skipped, no crash
+        self.assertEqual(repo.fetchall(
+            "SELECT COUNT(*) FROM books WHERE id=?", (bid,))[0][0], 1)
+        self.assertEqual(repo.fetchall(
+            "SELECT COUNT(*) FROM book_reservations WHERE book_id=?", (bid,))[0][0], 1)
+
+    def test_delete_retired_with_reservation_is_skipped_not_crash(self):
+        from db.repositories.member_repo import MemberRepository
+        repo, ids = self._seed(1, prefix="Q")
+        bid = ids[0]
+        repo.update_status(bid, "หยุดให้บริการ")
+        mid = MemberRepository().add("M", "g", "1", "2026-01-01",
+                                     "2027-01-01", "qr", None)
+        conn = repo.get_connection()
+        conn.execute(
+            "INSERT INTO book_reservations (book_id, member_id, status, created_at) "
+            "VALUES (?, ?, 'waiting', ?)", (bid, mid, "2026-01-01"))
+        conn.commit()
+        conn.close()
+        self.assertEqual(repo.delete_many([bid]), (0, 1))      # purge blocked by FK -> skipped
+        self.assertEqual(repo.fetchall(
+            "SELECT COUNT(*) FROM books WHERE id=?", (bid,))[0][0], 1)
 
 
 if __name__ == "__main__":

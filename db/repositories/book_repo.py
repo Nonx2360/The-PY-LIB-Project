@@ -126,6 +126,8 @@ class BookRepository(BaseRepository):
             borrow_log rows (the sanctioned two-step retire->purge flow);
           * other statuses -> hard delete ONLY when the copy has no borrow
             history (foreign key would block it anyway);
+          * referenced by a book_reservations row -> skipped (the FK
+            would block it anyway; never silently deleted);
           * everything else (borrowed, has history) -> skipped.
         Returns (deleted, skipped).
         """
@@ -144,7 +146,14 @@ class BookRepository(BaseRepository):
                 has_log = conn.execute(
                     "SELECT 1 FROM borrow_log WHERE book_id=? LIMIT 1",
                     (bid,)).fetchone()
-                if row[0] == "หยุดให้บริการ":
+                # reservation queue references this copy too — can't erase
+                # it while anyone is waiting/offered; count it as skipped
+                has_res = conn.execute(
+                    "SELECT 1 FROM book_reservations WHERE book_id=? LIMIT 1",
+                    (bid,)).fetchone()
+                if has_res:
+                    skipped += 1
+                elif row[0] == "หยุดให้บริการ":
                     conn.execute(
                         "DELETE FROM borrow_log WHERE book_id=?", (bid,))
                     conn.execute("DELETE FROM books WHERE id=?", (bid,))

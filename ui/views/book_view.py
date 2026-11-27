@@ -263,6 +263,13 @@ class BookView(ctk.CTkFrame):
             # together with their borrow_log rows, in one transaction
             history = self.base.fetchone(
                 "SELECT COUNT(*) FROM borrow_log WHERE book_id = ?", (book[0],))[0]
+            # reservation queue references this copy too (FK) — refuse
+            # rather than letting DELETE fail; cancel reservations first
+            if self.base.fetchone(
+                    "SELECT 1 FROM book_reservations WHERE book_id = ? LIMIT 1",
+                    (book[0],)):
+                show_toast(self, "ลบไม่ได้ — เล่มนี้มีการจองคิวอยู่ กรุณายกเลิกการจองก่อน", "red")
+                return
             if not show_confirm_dialog(
                     self, "ยืนยันการลบถาวร",
                     f"ลบ '{book[2]}' พร้อมประวัติการยืม {history} รายการแบบถาวร?\n"
@@ -293,6 +300,12 @@ class BookView(ctk.CTkFrame):
             "SELECT id FROM borrow_log WHERE book_id = ? LIMIT 1", (book[0],))
         if history:
             show_toast(self, "ลบไม่ได้ — เล่มนี้มีประวัติการยืม กดปุ่ม หยุด ก่อน แล้วจึงลบถาวรได้", "red")
+            return
+        # reservation queue references this copy too (FK)
+        if self.base.fetchone(
+                "SELECT 1 FROM book_reservations WHERE book_id = ? LIMIT 1",
+                (book[0],)):
+            show_toast(self, "ลบไม่ได้ — เล่มนี้มีการจองคิวอยู่ กรุณายกเลิกการจองก่อน", "red")
             return
         if not show_confirm_dialog(self, "ยืนยันการลบ",
                                    f"ลบหนังสือ '{book[2]}' (รหัส {book[1]}) ใช่หรือไม่?"):
@@ -406,7 +419,15 @@ class BookView(ctk.CTkFrame):
                 "(ลบแล้วไม่สามารถย้อนกลับ)\n"
                 "เล่มที่มีประวัติการยืมแต่ยังให้บริการอยู่จะถูกข้าม"):
             return
-        deleted, skipped = self.repo.delete_many(ids)
+        try:
+            deleted, skipped = self.repo.delete_many(ids)
+        except Exception as e:
+            # residual DB error must not become an uncaught UI callback;
+            # nothing is partially applied (single atomic transaction)
+            logger.error("desktop books bulk: delete failed: %s", e,
+                         exc_info=True)
+            show_toast(self, "ลบไม่สำเร็จ — ไม่มีรายการใดถูกลบ", "red")
+            return
         show_toast(self, f"ลบสำเร็จ {deleted} / ข้าม {skipped} รายการ",
                    "green" if deleted and not skipped else "amber")
         logger.info("desktop books bulk: delete requested=%d deleted=%d "
